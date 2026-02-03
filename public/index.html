@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>NBA Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+.small-box .inner h3 { font-size: 1.6rem; }
+.small-box .small-box-footer { font-size: 0.85rem; }
+.pm-pos { color: #28a745; font-weight: 600; }  /* green */
+.pm-neg { color: #dc3545; font-weight: 600; }  /* red */
+.pm-zero { color: #6c757d; }                   /* gray */
+/* Sticky header for DataTables */
+#playersTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fff;
+}
+
+/* If you ever add a fixed navbar, bump this number up (e.g., 60px) */
+
+</style>
+
+  <!-- AdminLTE CSS (from your /nba/adminlte folder) -->
+<!-- Bootstrap 4 CSS (required by AdminLTE) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+<!-- Font Awesome (for icons) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+<!-- DataTables Bootstrap 4 CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
+
+<!-- AdminLTE CSS -->
+<link rel="stylesheet" href="/adminlte/dist/css/adminlte.min.css">
+
+</head>
+
+<body class="layout-top-nav">
+<div class="wrapper">
+  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+    <div class="container">
+      <span class="navbar-brand"><b>NBA</b> Dashboard</span>
+    </div>
+  </nav>
+
+  <div class="content-wrapper">
+    <div class="content">
+<section class="content-header">
+  <div class="container-fluid">
+  </div>
+</section>
+      <div class="container-fluid pt-3">
+<div class="row">
+
+  <div class="col-lg-3 col-6">
+<div class="small-box bg-info">
+  <div class="inner">
+    <h3 id="cardGames7">—</h3>
+    <p>Games (Last 7 Days)</p>
+  </div>
+  <div class="icon"><i class="fas fa-basketball-ball"></i></div>
+  <a href="#gamesTable" class="small-box-footer">
+    View games <i class="fas fa-arrow-circle-right"></i>
+  </a>
+</div>
+  </div>
+
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-success">
+      <div class="inner">
+        <h3 id="cardAvgPts">—</h3>
+        <p>Avg Total Points</p>
+      </div>
+      <div class="icon"><i class="fas fa-chart-line"></i></div>
+	<a href="#playersTable" class="small-box-footer">
+  View players <i class="fas fa-arrow-circle-right"></i>
+</a>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-warning">
+      <div class="inner">
+        <h3 id="cardHomeWin">—</h3>
+        <p>Home Win %</p>
+      </div>
+      <div class="icon"><i class="fas fa-home"></i></div>
+	<a href="#gamesTable" class="small-box-footer">
+  View games <i class="fas fa-arrow-circle-right"></i>
+</a>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-danger">
+      <div class="inner">
+        <h3 id="cardTopScorer">—</h3>
+        <p>Top Scorer</p>
+      </div>
+      <div class="icon"><i class="fas fa-fire"></i></div>
+<a href="#playersTable" class="small-box-footer">
+  See ranking <i class="fas fa-arrow-circle-right"></i>
+</a>
+    </div>
+  </div>
+</div>
+<ul class="nav nav-tabs" id="nbaTabs" role="tablist">
+  <li class="nav-item">
+    <a class="nav-link active" id="tab-chart-link" data-toggle="tab" href="#tab-chart" role="tab">
+      Chart
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" id="tab-players-link" data-toggle="tab" href="#tab-players" role="tab">
+      Players
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" id="tab-games-link" data-toggle="tab" href="#tab-games" role="tab">
+      Games - Last 7 Days
+    </a>
+  </li>
+</ul>
+
+<div class="tab-content pt-3" id="nbaTabsContent">
+
+  <!-- CHART TAB -->
+  <div class="tab-pane fade show active" id="tab-chart" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title" id="chartTitle">Top 10 (PTS)</h3>
+      </div>
+
+      <div class="card-body">
+        <div class="row mb-3 align-items-end">
+          <div class="col-md-3">
+            <label class="mb-1">Metric</label>
+            <select id="chartMetric" class="form-control form-control-sm">
+              <option value="pts" selected>PTS</option>
+              <option value="ast">AST</option>
+              <option value="reb">REB</option>
+              <option value="stl">STL</option>
+              <option value="blk">BLK</option>
+              <option value="eff">EFF</option>
+              <option value="plusminus">+/-</option>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="mb-1">Chart Team</label>
+            <select id="chartTeam" class="form-control form-control-sm">
+              <option value="">All Teams</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <label class="mb-1">Top #</label>
+            <select id="chartTopN" class="form-control form-control-sm">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="25">25</option>
+            </select>
+          </div>
+
+          <div class="col-md-3 text-right">
+            <label class="mb-1 d-block">&nbsp;</label>
+            <button id="resetChart" class="btn btn-sm btn-outline-secondary">
+              Reset chart
+            </button>
+          </div>
+        </div>
+
+        <div style="height:560px;">
+          <canvas id="topChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYERS TAB -->
+  <div class="tab-pane fade" id="tab-players" role="tabpanel">
+    <div class="card">
+      <div class="card-header" id="playerStatsHeader">
+        <h3 class="card-title">Player Stats</h3>
+      </div>
+
+      <div class="card-body">
+        <div class="row mb-2 align-items-end" id="playersToolbar">
+          <div class="col-md-7 d-flex align-items-end">
+            <div class="mr-3" style="min-width:120px;">
+              <label class="mb-1">Show</label>
+              <select id="playersLength" class="form-control form-control-sm">
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+
+            <div class="mr-2" style="min-width:260px;">
+              <label class="mb-1">Table Team</label>
+              <select id="teamFilter" class="form-control form-control-sm">
+                <option value="">All Teams</option>
+              </select>
+            </div>
+
+            <button id="resetFilters" class="btn btn-sm btn-secondary" style="height:31px;">
+              Reset filters
+            </button>
+          </div>
+
+          <div class="col-md-5 text-right">
+            <label class="mb-1 d-block">&nbsp;</label>
+            <input
+              id="playersSearch"
+              class="form-control form-control-sm ml-auto"
+              style="max-width:260px;"
+              placeholder="Search players..."
+            />
+          </div>
+        </div>
+
+        <table class="table table-striped" id="playersTable" style="width:100%">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Team</th>
+              <th>PTS</th>
+              <th>AST</th>
+              <th>REB</th>
+              <th>STL</th>
+              <th>BLK</th>
+              <th>EFF</th>
+              <th>+/-</th>
+            </tr>
+          </thead>
+          <tbody id="playersBody">
+            <tr><td colspan="9">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMES TAB -->
+  <div class="tab-pane fade" id="tab-games" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Games (Last 7 Days)</h3>
+      </div>
+
+      <div class="card-body">
+        <table class="table table-striped" id="gamesTable">
+          <thead>
+            <tr>
+              <th>Date</th><th>Away</th><th>Away Pts</th><th>Home</th><th>Home Pts</th>
+            </tr>
+          </thead>
+          <tbody id="gamesBody">
+            <tr><td colspan="5">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- /tab-content -->
+
+
+<!-- AdminLTE JS -->
+<script>
+  function fmt1(val) {
+    return val === null || val === undefined ? "" : Number(val).toFixed(1);
+  }
+function fmtPlusMinus(val) {
+  if (val === null || val === undefined) return "";
+  const n = Number(val).toFixed(1);
+  return n > 0 ? `+${n}` : n;
+}
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  // -------- Summary cards --------
+  try {
+    const res = await fetch("/api/summary");
+    const s = await res.json();
+
+    document.getElementById("cardGames7").textContent = s.games_last_7 ?? "0";
+    document.getElementById("cardAvgPts").textContent =
+      (s.avg_total_points === null ? "N/A" : s.avg_total_points);
+
+    document.getElementById("cardHomeWin").textContent =
+      (s.home_win_pct === null ? "N/A" : `${s.home_win_pct}%`);
+
+    document.getElementById("cardTopScorer").textContent =
+      s.top_scorer ? `${s.top_scorer.name}-${fmt1(s.top_scorer.pts)}` : "N/A";
+
+  } catch (err) {
+    console.error(err);
+  }
+
+// -------- Games table (already working) --------
+  try {
+    const res = await fetch("/api/games/recent");
+    const games = await res.json();
+    const tbody = document.getElementById("gamesBody");
+    tbody.innerHTML = games.map(g => `
+      <tr>
+        <td>${g.game_date}</td>
+        <td>${g.away_team}</td>
+        <td>${g.away_pts ?? ""}</td>
+        <td>${g.home_team}</td>
+        <td>${g.home_pts ?? ""}</td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    console.error(err);
+    document.getElementById("gamesBody").innerHTML =
+      "<tr><td colspan='5'>Failed to load games</td></tr>";
+  }
+
+  // -------- Players table + DataTables --------
+  try {
+    const res = await fetch("/api/players");
+    const players = await res.json();
+
+    const tbody = document.getElementById("playersBody");
+    tbody.innerHTML = players.map(p => `
+      <tr>
+        <td>${p.name}</td>
+        <td>${p.team}</td>
+<td>${fmt1(p.pts)}</td>
+<td>${fmt1(p.ast)}</td>
+<td>${fmt1(p.reb)}</td>
+<td>${fmt1(p.stl)}</td>
+<td>${fmt1(p.blk)}</td>
+<td>${fmt1(p.eff)}</td>
+<td>${fmtPlusMinus(p.plusminus)}</td>
+      </tr>
+    `).join("");
+
+    // Turn on search/sort/pagination
+window.playersDT = $("#playersTable").DataTable({
+  pageLength: 25,
+  order: [[2, "desc"]],
+  responsive: true,
+  dom: "rtip", // <-- IMPORTANT: removes default search + length dropdown
+  createdRow: function(row) {
+    const pmCell = $("td", row).eq(8);
+    const raw = pmCell.text().replace("+", "").trim();
+    const n = Number(raw);
+
+    pmCell.removeClass("pm-pos pm-neg pm-zero");
+    if (!isNaN(n)) {
+      if (n > 0) pmCell.addClass("pm-pos");
+      else if (n < 0) pmCell.addClass("pm-neg");
+      else pmCell.addClass("pm-zero");
+    }
+  }
+});
+document.getElementById("playersLength").addEventListener("change", function() {
+  window.playersDT.page.len(Number(this.value)).draw();
+});
+
+// Custom search input
+document.getElementById("playersSearch").addEventListener("input", function() {
+  window.playersDT.search(this.value).draw();
+});
+
+// Build Team dropdown from column 1 (Team)
+const teamCol = window.playersDT.column(1);
+const select = document.getElementById("teamFilter");
+
+// Clear + rebuild options (in case of refresh)
+select.innerHTML = '<option value="">All Teams</option>';
+
+teamCol.data().unique().sort().each(function(d) {
+  const opt = document.createElement("option");
+  opt.value = d;
+  opt.textContent = d;
+  select.appendChild(opt);
+});
+
+// Filter on change (exact match)
+select.addEventListener("change", function() {
+  const val = this.value;
+  teamCol.search(val ? `^${val}$` : "", true, false).draw();
+});
+
+document.getElementById("resetFilters").addEventListener("click", function() {
+  // Clear dropdown
+  select.value = "";
+
+  // Clear DataTables global search + team column search
+  window.playersDT.search("").columns().search("").draw();
+});
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById("playersBody").innerHTML =
+      "<tr><td colspan='9'>Failed to load players</td></tr>";
+  }
+});
+</script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+let topChart;
+let allPlayersCache = null;
+
+function getMetricLabel(metric) {
+  const map = {
+    pts: "PTS",
+    ast: "AST",
+    reb: "REB",
+    stl: "STL",
+    blk: "BLK",
+    eff: "EFF",
+    plusminus: "+/-"
+  };
+  return map[metric] || metric.toUpperCase();
+}
+
+async function getPlayers() {
+  if (allPlayersCache) return allPlayersCache;
+  const res = await fetch("/api/players");
+  allPlayersCache = await res.json();
+  return allPlayersCache;
+}
+
+function buildTeamOptions(players) {
+  const select = document.getElementById("chartTeam");
+  const current = select.value;
+
+  const teams = Array.from(new Set(players.map(p => p.team))).sort();
+
+  select.innerHTML = '<option value="">All Teams</option>';
+  teams.forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = t;
+    select.appendChild(opt);
+  });
+
+  if (teams.includes(current)) select.value = current;
+}
+
+function formatPlayerName(full) {
+  if (!full) return "";
+
+  // split rank if present: "12. Name Here"
+  let rank = "";
+  let name = full;
+
+  const rankMatch = full.match(/^(\d+\.\s+)(.*)$/);
+  if (rankMatch) {
+    rank = rankMatch[1];
+    name = rankMatch[2];
+  }
+
+  const parts = name.trim().split(/\s+/);
+  const suffixes = ["Jr.", "Sr.", "II", "III", "IV", "V"];
+  let suffix = "";
+
+  if (suffixes.includes(parts[parts.length - 1])) {
+    suffix = " " + parts.pop();
+  }
+
+  if (parts.length === 1) return rank + parts[0];
+
+  const firstInitial = parts[0][0] + ".";
+  const lastName = parts.slice(1).join(" ");
+
+  return `${rank}${firstInitial} ${lastName}${suffix}`;
+}
+
+
+function renderChart(players) {
+  const metric = document.getElementById("chartMetric").value;
+  const team = document.getElementById("chartTeam").value;
+  const topN = Number(document.getElementById("chartTopN").value || 10);
+
+  const metricLabel = getMetricLabel(metric);
+  document.getElementById("chartTitle").textContent = `Top ${topN} (${metricLabel})`;
+
+  let filtered = players;
+  if (team) filtered = players.filter(p => p.team === team);
+
+  const top = filtered
+    .slice()
+    .sort((a, b) => Number(b[metric] ?? 0) - Number(a[metric] ?? 0))
+    .slice(0, topN);
+
+  const labels = top.map(p => p.name);
+  const rankedLabels = top.map((p, i) => `${i + 1}. ${p.name} (${p.team})`);
+const values = top.map(p => Number(p[metric] ?? 0));
+
+
+  const palette = [
+    "#00A7E1", "#00C49A", "#FFC107", "#E74C3C", "#6F42C1",
+    "#20C997", "#17A2B8", "#FD7E14", "#6610F2", "#28A745",
+    "#DC3545", "#007BFF", "#6C757D", "#343A40", "#FF6B6B",
+    "#4D96FF", "#FFB703", "#8338EC", "#3A86FF", "#06D6A0",
+  ];
+  const barColors = labels.map((_, i) => palette[i % palette.length]);
+
+  const canvas = document.getElementById("topChart");
+  if (!canvas) {
+    console.error("Missing canvas #topChart");
+    return;
+  }
+  const ctx = canvas.getContext("2d");
+
+  if (topChart) topChart.destroy();
+const topPlayers = top; // keep the same ordering as the bars
+
+  topChart = new Chart(ctx, {
+  type: "bar",
+  data: {
+    labels: rankedLabels,
+    datasets: [{
+      label: metricLabel,
+      data: values,
+      backgroundColor: barColors,
+      borderColor: barColors,
+      borderWidth: 1,
+      borderRadius: 6,
+      maxBarThickness: 22
+    }]
+  },
+  options: {
+    indexAxis: "y",                 // ✅ horizontal bars
+    responsive: true,
+    maintainAspectRatio: false,
+onClick: (evt, activeEls) => {
+  if (!activeEls.length) return;
+
+  const idx = activeEls[0].index;
+  const p = topPlayers[idx];
+
+  if (window.playersDT) {
+    window.playersDT.search(p.name).draw();
+    document.getElementById("playersSearch").value = p.name; // keep input in sync
+    document.getElementById("playerStatsHeader")
+  .scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+},
+    animation: { duration: 350 },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (c) => `${metricLabel}: ${Number(c.raw).toFixed(1)}`
+        }
+      }
+    },
+    scales: {
+      y: {
+  grid: { display: false },
+  ticks: {
+    font: { size: 12 },
+    callback: function(value) {
+      const name = this.getLabelForValue(value);
+      return formatPlayerName(name);
+    }
+  }
+}
+,
+      x: {
+        beginAtZero: true,
+        grid: { color: "rgba(0,0,0,0.08)" },
+        ticks: { font: { size: 11 } }
+      }
+    }
+  }
+});
+
+}
+
+async function initTopChart() {
+  const players = await getPlayers();
+  buildTeamOptions(players);
+  renderChart(players);
+
+  document.getElementById("chartMetric").addEventListener("change", () => renderChart(allPlayersCache));
+  document.getElementById("chartTeam").addEventListener("change", () => renderChart(allPlayersCache));
+  document.getElementById("chartTopN").addEventListener("change", () => renderChart(allPlayersCache));
+
+  document.getElementById("resetChart").addEventListener("click", () => {
+    document.getElementById("chartMetric").value = "pts";
+    document.getElementById("chartTeam").value = "";
+    document.getElementById("chartTopN").value = "10";
+    renderChart(allPlayersCache);
+
+    // helps if container just expanded / first paint
+    setTimeout(() => {
+      if (topChart) topChart.resize();
+    }, 150);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initTopChart);
+</script>
+
+
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
+<script src="/adminlte/dist/js/adminlte.min.js"></script>
+</body>
+</html>
